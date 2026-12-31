@@ -1,7 +1,7 @@
 {
   "name": "dsh-web-stack",
-  "version": "0.1.0",
-  "description": "SearXNG web_search and Crawl4AI web_fetch providers for the DeepSeek Harness web seam (ctx.web)",
+  "version": "0.2.0",
+  "description": "Explicit searxng_search and crawl4ai_fetch tools plus ctx.web providers for DeepSeek Harness",
   "license": "MIT",
   "type": "module",
   "main": "index.js",
@@ -16,7 +16,7 @@
     "README.md"
   ],
   "scripts": {
-    "check": "node --check index.js && node --check lib/searxng.js && node --check lib/crawl4ai.js",
+    "check": "node --check index.js && node --check lib/searxng.js && node --check lib/crawl4ai.js && node --check lib/tools.js",
     "test": "node --test test/*.test.js"
   },
   "engines": {

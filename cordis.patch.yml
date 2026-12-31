@@ -1,4 +1,4 @@
 - insert:
     - id: web-stack
       name: dsh-web-stack
-      inject: [ web ]
+      inject: [ web, tools, agents ]

@@ -1,15 +1,15 @@
 # dsh-web-stack
 
-Native DeepSeek Harness web providers so the model gets the standard tools:
+Explicit DeepSeek Harness tools for a local SearXNG + Crawl4AI stack:
 
-- `web_search` — searches the configured local SearXNG instance (`searxng` provider).
-- `web_fetch` — reads a URL through the local Crawl4AI service (`crawl4ai` provider), including JS-rendered pages, and returns Markdown.
+- `searxng_search` — searches the configured local SearXNG instance and returns ranked sources with snippets.
+- `crawl4ai_fetch` — reads a URL through the local Crawl4AI service (including JS-rendered pages) and returns Markdown.
 
-It registers into `ctx.web` (`@deepseek-ai/dsh-web`), so it works with the built-in `@deepseek-ai/dsh-tool-web` tools and does not need an MCP proxy. `markitdown` remains a separate converter for PDF/DOCX/XLSX/PPTX files, not for ordinary web pages.
+The plugin also registers the `searxng` and `crawl4ai` providers in `ctx.web` (`@deepseek-ai/dsh-web`), but denies the generic `web_search` and `web_fetch` tools for every agent so the model uses the explicit stack instead of falling back to built-in tool names. `markitdown` remains a separate converter for PDF/DOCX/XLSX/PPTX files, not for ordinary web pages.
 
 ## Bundle row
 
-`cordis.patch.yml` inserts the `web-stack` row. Select its providers in the profile patch:
+`cordis.patch.yml` inserts the `web-stack` row. The profile patch should also select the providers:
 
 ```yaml
 - id: web

@@ -118,13 +118,32 @@ test('Crawl4AI provider rejects invalid targets and upstream failures', async ()
   )
 })
 
-test('apply registers both native web providers', () => {
+test('apply registers explicit tools and hides generic web tools', () => {
   const search = []
   const fetch = []
-  const ctx = { web: {
-    registerSearchProvider: provider => { search.push(provider); return () => {} },
-    registerFetchProvider: provider => { fetch.push(provider); return () => {} },
-  } }
+  const registered = []
+  const restrictions = []
+  const listeners = new Map()
+  const makeAgent = name => ({
+    name,
+    ctx: { tools: { restrict: filter => { restrictions.push({ name, filter }); return () => {} } } },
+  })
+  const existing = makeAgent('existing')
+  const ctx = {
+    web: {
+      registerSearchProvider: provider => { search.push(provider); return () => {} },
+      registerFetchProvider: provider => { fetch.push(provider); return () => {} },
+    },
+    tools: { register: tool => { registered.push(tool); return () => {} } },
+    agents: { list: () => [existing] },
+    effect: (fn) => fn(),
+    on: (event, callback) => {
+      const callbacks = listeners.get(event) ?? []
+      callbacks.push(callback)
+      listeners.set(event, callbacks)
+      return () => {}
+    },
+  }
   apply(ctx, {
     searxngURL: 'http://127.0.0.1:8888',
     searxngEngines: '',
@@ -135,4 +154,51 @@ test('apply registers both native web providers', () => {
   })
   assert.deepEqual(search.map(p => [p.id, p.available()]), [['searxng', true]])
   assert.deepEqual(fetch.map(p => [p.id, p.available()]), [['crawl4ai', true]])
+  assert.deepEqual(registered.map(t => t.name), ['searxng_search', 'crawl4ai_fetch'])
+  assert.deepEqual(restrictions, [{ name: 'existing', filter: { deny: ['web_search', 'web_fetch'] } }])
+
+  const fresh = makeAgent('fresh')
+  for (const callback of listeners.get('agent/created')) callback({ agent: fresh })
+  assert.deepEqual(restrictions.at(-1), { name: 'fresh', filter: { deny: ['web_search', 'web_fetch'] } })
+})
+
+test('explicit tools execute and render provider results', async () => {
+  const searchProvider = {
+    search: async (request) => {
+      assert.equal(request.query, 'hello')
+      return {
+        sources: [{ url: 'https://example.com/a', title: 'A', snippet: 'snippet a' }],
+        truncated: false,
+      }
+    },
+  }
+  const fetchProvider = {
+    fetch: async (request) => {
+      assert.equal(request.url, 'https://example.com/a')
+      return {
+        url: 'https://example.com/a',
+        statusCode: 200,
+        body: { kind: 'text', content: '# Title\n\nHello' },
+        truncated: false,
+      }
+    },
+  }
+  const { createWebTools } = await import('../lib/tools.js')
+  const tools = createWebTools({
+    searchProvider,
+    fetchProvider,
+    timeoutMs: { searxng: 1000, crawl4ai: 1000 },
+  })
+
+  const searchValue = await tools.search.execute({ query: '  hello  ' }, { signal: new AbortController().signal })
+  assert.deepEqual(searchValue.sources, [{ url: 'https://example.com/a', title: 'A', snippet: 'snippet a' }])
+  const searchText = tools.search.output.render({ query: 'hello' }, searchValue)[0].text
+  assert.match(searchText, /https:\/\/example\.com\/a/)
+  assert.match(searchText, /untrusted data/)
+  assert.match(searchText, /snippet a/)
+
+  const fetchValue = await tools.fetch.execute({ url: '  https://example.com/a  ' }, { signal: new AbortController().signal })
+  const fetchText = tools.fetch.output.render({ url: 'https://example.com/a' }, fetchValue)[0].text
+  assert.match(fetchText, /Fetched https:\/\/example\.com\/a \(HTTP 200\)/)
+  assert.match(fetchText, /# Title/)
 })
