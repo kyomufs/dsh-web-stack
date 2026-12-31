@@ -1,0 +1,38 @@
+{
+  "name": "dsh-web-stack",
+  "version": "0.1.0",
+  "description": "SearXNG web_search and Crawl4AI web_fetch providers for the DeepSeek Harness web seam (ctx.web)",
+  "license": "MIT",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "lib/",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "scripts": {
+    "check": "node --check index.js && node --check lib/searxng.js && node --check lib/crawl4ai.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "dsh": ">=0.3.0-rc.4 <0.4.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-web": ">=0.3.0-rc.4 <0.4.0",
+    "@deepseek-ai/schemastery": "~3.20.1"
+  },
+  "devDependencies": {
+    "@deepseek-ai/dsh-web": "0.3.0-rc.4",
+    "@deepseek-ai/schemastery": "3.20.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
