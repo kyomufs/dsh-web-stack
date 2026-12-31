@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 
+import { assertSupportedJsonSchema } from '@deepseek-ai/dsh-tools'
 import { WebError } from '@deepseek-ai/dsh-web'
 import { apply } from '../index.js'
 import { Crawl4AIFetchProvider } from '../lib/crawl4ai.js'
@@ -190,6 +191,8 @@ test('explicit tools execute and render provider results', async () => {
     timeoutMs: { searxng: 1000, crawl4ai: 1000 },
   })
 
+  assert.doesNotThrow(() => assertSupportedJsonSchema(tools.search.output.schema))
+  assert.doesNotThrow(() => assertSupportedJsonSchema(tools.fetch.output.schema))
   const searchValue = await tools.search.execute({ query: '  hello  ' }, { signal: new AbortController().signal })
   assert.deepEqual(searchValue.sources, [{ url: 'https://example.com/a', title: 'A', snippet: 'snippet a' }])
   const searchText = tools.search.output.render({ query: 'hello' }, searchValue)[0].text
