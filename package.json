@@ -1,6 +1,6 @@
 {
   "name": "dsh-web-stack",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Explicit searxng_search and crawl4ai_fetch tools plus ctx.web providers for DeepSeek Harness",
   "license": "MIT",
   "type": "module",
